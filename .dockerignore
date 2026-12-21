@@ -1,0 +1,11 @@
+.git
+.gitignore
+clients/
+dist/
+docs/
+icons/
+template/
+tests/
+wiki/
+CHANGELOG.md
+README.md

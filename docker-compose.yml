@@ -1,0 +1,17 @@
+name: aukai
+
+services:
+  aukai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        AUKAI_CORE_REF: ${AUKAI_CORE_REF:-main}
+    image: aukai:latest
+    stdin_open: true
+    tty: true
+    volumes:
+      - aukai-data:/home/aukai
+
+volumes:
+  aukai-data:

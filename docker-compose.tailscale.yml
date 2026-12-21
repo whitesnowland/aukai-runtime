@@ -1,0 +1,19 @@
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: ${AUKAI_TAILSCALE_HOSTNAME:-aukai}
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY:-}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=${TS_USERSPACE:-true}
+    volumes:
+      - aukai-tailscale-state:/var/lib/tailscale
+    restart: unless-stopped
+
+  aukai:
+    network_mode: service:tailscale
+    depends_on:
+      - tailscale
+
+volumes:
+  aukai-tailscale-state:
