@@ -1,4 +1,4 @@
-# Execução do Assistente Aukai em Container Docker com Persistência
+# Docker Container Runtime with Persistence
 
 - **Slug:** `docker-runtime`
 - **Status:** `done`
@@ -8,13 +8,13 @@
 
 ---
 
-## 1. Contexto e Objetivo
+## 1. Context and Objective
 
 Permitir que o assistente pessoal **Aukai** seja executado de forma isolada, reproduzível e portátil dentro de um **container Docker** — tanto localmente quanto em uma **VPS** acessada via terminal/SSH — com **persistência garantida** dos dados pessoais do assistente (`soul.md`, `memory.md` e `memory/[assunto].md`) em um volume nomeado do Docker.
 
 Ao empacotar o Aukai em Docker com volumes persistentes e execução via terminal, o usuário consegue recriar ou atualizar a imagem do container para novas versões do Aukai sem perder sua persona, suas memórias nem precisar reconfigurar o ambiente do zero.
 
-## 2. Escopo
+## 2. Scope
 
 ### In Scope
 - `Dockerfile` e `docker-compose.yml` para construir e executar o Aukai em container Linux com acesso via terminal (interativo ou por comando).
@@ -35,7 +35,7 @@ Ao empacotar o Aukai em Docker com volumes persistentes e execução via termina
 - Persistência de pacotes do sistema operacional ou ferramentas instaladas dinamicamente pelo assistente no container (tratamento do container como VM/ambiente pessoal mutável fica para uma especificação futura dedicada).
 - Substituição da memória em arquivos Markdown por bancos de dados externos.
 
-## 3. Regras de Negócio e Casos de Borda
+## 3. Business Rules and Edge Cases
 
 - **`[BR-01]` Execução via Terminal sem Portas Expostas:** O container deve ser operado via terminal (`docker compose run` / `docker compose exec` executando `agy` no diretório do assistente) e não deve expor portas de rede por padrão.
 - **`[BR-02]` Bootstrap Automático em Volume Vazio:** Ao subir o container com o volume do assistente vazio, o entrypoint deve provisionar automaticamente `AGENTS.md`, `soul.md` (`status: skeleton`), `memory.md` (`status: skeleton`) e a subpasta `memory/`.
@@ -44,14 +44,14 @@ Ao empacotar o Aukai em Docker com volumes persistentes e execução via termina
 - **`[BR-05]` Proteção contra Volume Inválido ou Sem Permissão:** Caso o diretório montado do volume do assistente não seja gravável ou apresente conflito (ex.: arquivo comum no lugar da pasta `memory/`), o entrypoint deve encerrar com mensagem de erro clara e código de saída diferente de zero, sem corromper arquivos existentes.
 - **`[BR-06]` Execução como Usuário Não-Root (Boas Práticas de Segurança):** O container deve evitar executar a sessão do assistente como `root` quando tecnicamente viável, mantendo permissões compatíveis com o volume montado.
 
-## 4. Requisitos Não-Funcionais e Restrições
+## 4. Non-Functional Requirements and Constraints
 
 - **Portabilidade:** Compatível com Docker Engine / Docker Compose em Linux (VPS) e macOS (Docker Desktop / Colima / OrbStack).
 - **Backup e Migração Simples:** Todos os dados do assistente (`soul.md`, `memory.md`, `memory/`) devem ficar isolados em um volume nomeado do Docker dedicado, permitindo consulta/edição via conversa com a própria IA e backup/migração padrão via comandos de volume do Docker.
 - **Segurança de Credenciais:** Nenhuma credencial ou token de autenticação do `agy` CLI pode ser gravado dentro da imagem Docker (build-time) nem dentro da pasta de memória do assistente.
 - **Consistência com o Núcleo:** Todo o comportamento conversacional, onboarding mínimo (apenas nome), captura silenciosa/reativa e privacidade de `docs/specs/personal-assistant-core.md` deve funcionar integralmente dentro do container.
 
-## 5. Critérios de Aceite (BDD / Gherkin)
+## 5. Acceptance Criteria (BDD / Gherkin)
 
 - **Scenario 1 (Primeira subida com volume vazio):**
   - **Given** o container Docker do Aukai é iniciado pela primeira vez com o volume do assistente vazio
@@ -73,7 +73,7 @@ Ao empacotar o Aukai em Docker com volumes persistentes e execução via termina
   - **When** o container tenta inicializar
   - **Then** o entrypoint falha com mensagem de erro clara e código de saída diferente de zero, sem falha silenciosa.
 
-## 6. Decisões e Referências
+## 6. Decisions and References
 
 - **Decisões Registradas:**
   - Escopo focado exclusivamente em **Docker com persistência e execução via terminal** (sem web service HTTP nem exposição de portas nesta spec; web service ficará para uma spec futura).

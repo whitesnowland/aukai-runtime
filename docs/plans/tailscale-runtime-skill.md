@@ -1,28 +1,25 @@
-# Task Breakdown: Runtime Tailscale Sidecar & Skill de Acesso Remoto Privado
+# Implementation Plan: Tailscale Sidecar Runtime & Private Remote Access Skill
 
 - **Slug:** `tailscale-runtime-skill`
 - **Spec:** `docs/specs/tailscale-runtime-skill.md`
-- **Status:** `done`
+- **Status:** `verified`
 - **Date:** `2026-12-20`
 - **Owner:** `whitesnowlandme@gmail.com`
 
 ---
 
-## 1. Visão Geral de Engenharia
+## 1. Engineering Overview
 
 Entregar o acesso remoto privado via **Sidecar Tailscale** no Docker Compose (`runtime/docker-compose.tailscale.yml`) junto com a camada de skills de ambiente (`runtime/skills/tailscale-setup/SKILL.md`), sincronizada automaticamente pelo `runtime/entrypoint.sh`, empacotada no `dist/Aukai.app` e validada pelas suítes automatizadas.
 
 ## 2. Layer Stack
 
-```mermaid
-block-beta
-columns 1
-
-docs["Docs — TASK-04: Documentar sidecar e runtime/skills/ na wiki e CHANGELOG (Depends on: TASK-03)"]
-tests["Tests — TASK-03: Atualizar verify-assistant.sh, verify-container.sh e verify-macos-app.sh (Depends on: TASK-02)"]
-service["Service — TASK-02: Injetar runtime/skills/ e overlay no Dockerfile, entrypoint.sh e build-macos-app.sh (Depends on: TASK-01)"]
-infra["Infra — TASK-01: Criar runtime/docker-compose.tailscale.yml e runtime/skills/tailscale-setup/SKILL.md (Depends on: None)"]
-```
+| Layer | Tasks | Responsibility | Depends On |
+| :--- | :--- | :--- | :--- |
+| `Docs` | `TASK-04` | Documentar sidecar e `runtime/skills/` na wiki e `CHANGELOG` | `TASK-03` |
+| `Tests` | `TASK-03` | Atualizar `verify-assistant.sh`, `verify-container.sh` e `verify-macos-app.sh` | `TASK-02` |
+| `Service` | `TASK-02` | Injetar `runtime/skills/` e overlay no `Dockerfile`, `entrypoint.sh` e `build-macos-app.sh` | `TASK-01` |
+| `Infra` | `TASK-01` | Criar `runtime/docker-compose.tailscale.yml` e `runtime/skills/tailscale-setup/SKILL.md` | `None` |
 
 ## 3. Implementation Flow
 
@@ -33,13 +30,13 @@ flowchart LR
     T3 --> T4["TASK-04 (Docs)"]
 ```
 
-## 4. Subtasks
+## 4. Tasks
 
-### TASK-01 — Criar `runtime/docker-compose.tailscale.yml` e `runtime/skills/tailscale-setup/SKILL.md`
+### TASK-01 — Create `runtime/docker-compose.tailscale.yml` and `runtime/skills/tailscale-setup/SKILL.md`
 
-- **Subtask ID:** `TASK-01`
+- **Task ID:** `TASK-01`
 - **Layer:** `Infra`
-- **Status:** `implemented`
+- **Status:** `verified`
 - **Depends On:** `None`
 - **Spec Reference:** `BR-01`, `BR-02`, `BR-03`, `BR-05`, `Scenario 1`, `Scenario 5` em `docs/specs/tailscale-runtime-skill.md`
 
@@ -58,11 +55,11 @@ flowchart LR
 
 ---
 
-### TASK-02 — Provisionamento no `Dockerfile`, `entrypoint.sh` e `build-macos-app.sh`
+### TASK-02 — Provisioning in `Dockerfile`, `entrypoint.sh`, and `build-macos-app.sh`
 
-- **Subtask ID:** `TASK-02`
+- **Task ID:** `TASK-02`
 - **Layer:** `Service`
-- **Status:** `implemented`
+- **Status:** `verified`
 - **Depends On:** `TASK-01`
 - **Spec Reference:** `BR-01`, `BR-04`, `BR-06`, `Scenario 2`, `Scenario 4` em `docs/specs/tailscale-runtime-skill.md`
 
@@ -81,11 +78,11 @@ flowchart LR
 
 ---
 
-### TASK-03 — Cobertura nas suítes de verificação (`tests/`)
+### TASK-03 — Verification Suite Coverage (`tests/`)
 
-- **Subtask ID:** `TASK-03`
+- **Task ID:** `TASK-03`
 - **Layer:** `Tests`
-- **Status:** `implemented`
+- **Status:** `verified`
 - **Depends On:** `TASK-02`
 - **Spec Reference:** `Scenario 1`–`Scenario 4` em `docs/specs/tailscale-runtime-skill.md`
 
@@ -110,11 +107,11 @@ flowchart LR
 
 ---
 
-### TASK-04 — Atualização de `wiki/` e `CHANGELOG.md`
+### TASK-04 — Update `wiki/` and `CHANGELOG.md`
 
-- **Subtask ID:** `TASK-04`
+- **Task ID:** `TASK-04`
 - **Layer:** `Docs`
-- **Status:** `implemented`
+- **Status:** `verified`
 - **Depends On:** `TASK-03`
 - **Spec Reference:** `docs/specs/tailscale-runtime-skill.md`
 
@@ -132,7 +129,9 @@ flowchart LR
 
 ---
 
-## 5. Plano de Verificação
+## 5. Verification Plan
+
+- **Prerequisites / Environment:** `None` (além dos pré-requisitos globais do ambiente Docker/Colima e Swift Toolchain).
 
 ```bash
 ./tests/verify-assistant.sh
@@ -143,7 +142,7 @@ docker compose -f runtime/docker-compose.yml build
 
 ## 6. Verification
 
-> Auditoria independente inspecionando código, camadas, testes e cenários BDD. Subtasks mudam para `verified` na aprovação; a spec transiciona para `done` na aprovação (ou `rejected` na falha).
+> Auditoria independente inspecionando código, camadas, testes e cenários BDD. Tasks mudam para `verified` na aprovação; a spec transiciona para `done` na aprovação (ou `rejected` na falha).
 
 - [x] Todos os cenários BDD em `docs/specs/tailscale-runtime-skill.md` passaram.
 - [x] Nenhum comportamento não intencional ou violação da spec foi introduzido.

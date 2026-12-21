@@ -1,4 +1,4 @@
-# Runtime Tailscale Sidecar & Skill de Acesso Remoto Privado
+# Tailscale Sidecar Runtime & Private Remote Access Skill
 
 - **Slug:** `tailscale-runtime-skill`
 - **Status:** `done`
@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Contexto e Objetivo
+## 1. Context and Objective
 
 Usuários que executam o **Aukai** via container (`runtime/`) em uma VPS, servidor Linux ou computador secundário (como Windows com Docker Desktop/WSL2) precisam acessar seu assistente pessoal a partir de outros dispositivos (como macOS ou celular) sem expor portas públicas na internet e sem acoplar a configuração ao sistema operacional do host.
 
@@ -18,7 +18,7 @@ Esta especificação introduz dois pilares complementares na camada `runtime/`:
 
 Por pertencer exclusivamente ao ambiente de container, tudo vive em `runtime/`, mantendo `core/` 100% agnóstico de infraestrutura.
 
-## 2. Escopo
+## 2. Scope
 
 ### In Scope
 - **Overlay Docker Compose do Sidecar:** `runtime/docker-compose.tailscale.yml` (opcional, combinado com `runtime/docker-compose.yml`):
@@ -43,7 +43,7 @@ Por pertencer exclusivamente ao ambiente de container, tudo vive em `runtime/`, 
 - Alterar `core/assistant/AGENTS.md` ou `core/scripts/init-assistant.sh` (o `core/` permanece desacoplado de Tailscale).
 - Tornar o Tailscale obrigatório para quem usa o Aukai localmente (o uso padrão de `runtime/docker-compose.yml` continua idêntico e sem sidecar).
 
-## 3. Regras de Negócio e Casos de Borda
+## 3. Business Rules and Edge Cases
 
 - **`[BR-01]` Isolamento de Domínio (`runtime/` vs `core/`):** Tanto `runtime/docker-compose.tailscale.yml` quanto `runtime/skills/tailscale-setup/SKILL.md` devem residir exclusivamente em `runtime/` e jamais ser copiados por `core/scripts/init-assistant.sh` em workspaces locais sem container.
 - **`[BR-02]` Descoberta Nativa e Gatilho Sob Demanda (Progressive Disclosure):** A skill deve seguir o formato nativo do Antigravity (`.agents/skills/tailscale-setup/SKILL.md` com frontmatter YAML `name` e `description`), sem aumentar `AGENTS.md` e sendo ativada sob demanda quando o usuário perguntar sobre acesso remoto, outro dispositivo, Windows/VPS, rede privada ou Tailscale.
@@ -52,13 +52,13 @@ Por pertencer exclusivamente ao ambiente de container, tudo vive em `runtime/`, 
 - **`[BR-05]` Segurança, Privilégio Mínimo e Zero Credenciais em Memória:** O container `aukai` permanece não-root (`uid=1000`) e sem privilégios de rede; o sidecar usa `TS_USERSPACE=true` por padrão e não expõe portas públicas. A skill proíbe explicitamente o assistente de solicitar, repetir ou gravar `TS_AUTHKEY` (`tskey-auth-...`), tokens ou credenciais em `memory.md` ou `memory/`.
 - **`[BR-06]` Continuidade do Bundle Standalone:** O script `clients/macos/build-macos-app.sh` deve embutir `runtime/docker-compose.tailscale.yml` e `runtime/skills/` em `dist/Aukai.app/Contents/Resources/runtime/runtime/`.
 
-## 4. Requisitos Não-Funcionais e Restrições
+## 4. Non-Functional Requirements and Constraints
 
 - **Portabilidade Cross-Platform:** O overlay `runtime/docker-compose.tailscale.yml` deve ser sintaticamente válido em `docker compose` e `docker-compose`, funcionando de maneira uniforme em Windows (Docker Desktop/WSL2), Linux/VPS e macOS (Colima).
 - **Compatibilidade Nativa Antigravity:** Seguir rigorosamente `.agents/skills/<skill-name>/SKILL.md` com frontmatter YAML (`name`, `description`).
 - **Portabilidade POSIX:** A sincronização de skills no `runtime/entrypoint.sh` deve manter compatibilidade estrita com `/bin/sh` (`set -eu`).
 
-## 5. Critérios de Aceite (BDD / Gherkin)
+## 5. Acceptance Criteria (BDD / Gherkin)
 
 - **Scenario 1 (Validade do overlay Sidecar sem portas públicas):**
   - **Given** existem `runtime/docker-compose.yml` e `runtime/docker-compose.tailscale.yml`
@@ -85,7 +85,7 @@ Por pertencer exclusivamente ao ambiente de container, tudo vive em `runtime/`, 
   - **When** o usuário pergunta como acessar seu Aukai rodando no Windows ou VPS a partir do Mac/celular
   - **Then** o assistente aciona `tailscale-setup`, explica o modelo de sidecar no Docker Compose sem expor portas públicas, adapta os comandos ao cenário do usuário e não pede nem grava `TS_AUTHKEY` ou credenciais em memória.
 
-## 6. Decisões e Referências
+## 6. Decisions and References
 
 - **Decisões Registradas:**
   - Adotar **Sidecar oficial (`tailscale/tailscale`)** via overlay `runtime/docker-compose.tailscale.yml` como padrão oficial de acesso remoto privado do Aukai, mantendo o container `aukai` sem privilégios e totalmente portável entre Windows, Linux/VPS e macOS, pronto para futuras interfaces clientes via protocolo ACP.

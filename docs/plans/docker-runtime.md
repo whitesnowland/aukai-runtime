@@ -1,4 +1,4 @@
-# Task Breakdown: Execução do Assistente Aukai em Container Docker com Persistência
+# Implementation Plan: Docker Container Runtime with Persistence
 
 - **Slug:** `docker-runtime`
 - **Spec:** `docs/specs/docker-runtime.md`
@@ -8,11 +8,11 @@
 
 ---
 
-## 1. Visão Geral de Engenharia
+## 1. Engineering Overview
 
 O runtime Docker do **Aukai** empacota o **Antigravity CLI (`agy`)**, os templates canônicos (`assistant/`) e o inicializador (`scripts/init-assistant.sh`) em uma imagem Linux leve (`debian:bookworm-slim`) executada como usuário não-root (`aukai`), operada via terminal sem portas de rede expostas.
 
-### Arquitetura e Decisões Técnicas
+### Architecture and Technical Decisions
 - **Isolamento entre binários/templates da imagem e volume persistente:**
   - O binário `agy` é instalado em `/usr/local/bin` e os templates/scripts do Aukai ficam em `/opt/aukai/`.
   - O **volume nomeado único** (`aukai-data`) é montado em `/home/aukai`. Dessa forma, um volume vazio nunca oculta o binário `agy` nem os templates da imagem, ao mesmo tempo em que persiste naturalmente tanto `/home/aukai/assistant/` (`AGENTS.md`, `soul.md`, `memory.md`, `memory/`) quanto a sessão padrão do `agy` (`~/.gemini`).
@@ -27,19 +27,16 @@ O runtime Docker do **Aukai** empacota o **Antigravity CLI (`agy`)**, os templat
 
 ## 2. Layer Stack
 
-```mermaid
-block-beta
-columns 1
-
-docs["Docs — TASK-04: Guia Docker no README.md e CHANGELOG.md (Depends on: TASK-03)"]
-tests["Tests — TASK-03: Suíte automatizada de verificação Docker (Depends on: TASK-02)"]
-infra2["Infra — TASK-02: Dockerfile, .dockerignore e docker-compose.yml (Depends on: TASK-01)"]
-infra1["Infra — TASK-01: Entrypoint de inicialização e validação de volume (Depends on: None)"]
-```
+| Layer | Tasks | Responsibility | Depends On |
+| :--- | :--- | :--- | :--- |
+| `Docs` | `TASK-04` | Guia Docker no `README.md` e `CHANGELOG.md` | `TASK-03` |
+| `Tests` | `TASK-03` | Suíte automatizada de verificação Docker | `TASK-02` |
+| `Infra` | `TASK-02` | `Dockerfile`, `.dockerignore` e `docker-compose.yml` | `TASK-01` |
+| `Infra` | `TASK-01` | Entrypoint de inicialização e validação de volume | `None` |
 
 ## 3. Implementation Flow
 
-Ordem de execução derivada das declarações de `Depends On` das subtasks:
+Ordem de execução derivada das declarações de `Depends On` das tasks:
 
 ```mermaid
 flowchart LR
@@ -48,11 +45,11 @@ flowchart LR
     T3 --> T4["TASK-04 (Docs)"]
 ```
 
-## 4. Subtasks
+## 4. Tasks
 
-### TASK-01 — Entrypoint de inicialização e validação de volume (`docker/entrypoint.sh`)
+### TASK-01 — Initialization and Volume Validation Entrypoint (`docker/entrypoint.sh`)
 
-- **Subtask ID:** `TASK-01`
+- **Task ID:** `TASK-01`
 - **Layer:** `Infra`
 - **Status:** `verified`
 - **Depends On:** `None`
@@ -80,9 +77,9 @@ flowchart LR
 
 ---
 
-### TASK-02 — `Dockerfile`, `.dockerignore` e `docker-compose.yml`
+### TASK-02 — `Dockerfile`, `.dockerignore`, and `docker-compose.yml`
 
-- **Subtask ID:** `TASK-02`
+- **Task ID:** `TASK-02`
 - **Layer:** `Infra`
 - **Status:** `verified`
 - **Depends On:** `TASK-01`
@@ -110,9 +107,9 @@ flowchart LR
 
 ---
 
-### TASK-03 — Suíte de verificação automatizada do runtime de container (`tests/verify-container.sh`)
+### TASK-03 — Automated Container Runtime Verification Suite (`tests/verify-container.sh`)
 
-- **Subtask ID:** `TASK-03`
+- **Task ID:** `TASK-03`
 - **Layer:** `Tests`
 - **Status:** `verified`
 - **Depends On:** `TASK-02`
@@ -136,9 +133,9 @@ flowchart LR
 
 ---
 
-### TASK-04 — Guia Docker no `README.md` e atualização do `CHANGELOG.md`
+### TASK-04 — Docker Guide in `README.md` and `CHANGELOG.md` Update
 
-- **Subtask ID:** `TASK-04`
+- **Task ID:** `TASK-04`
 - **Layer:** `Docs`
 - **Status:** `verified`
 - **Depends On:** `TASK-03`
@@ -162,16 +159,18 @@ flowchart LR
 
 ---
 
-## 5. Plano de Verificação
+## 5. Verification Plan
 
-### Verificação Automatizada (Core + Container Runtime)
+- **Prerequisites / Environment:** Docker Engine + Docker Compose (`docker compose` ou `docker-compose`) para os cenários reais de container.
+
+### Automated Verification (Core + Container Runtime)
 
 ```bash
 ./tests/verify-assistant.sh
 ./tests/verify-container.sh
 ```
 
-### Verificação Manual com Docker Engine (Local ou VPS)
+### Manual Verification with Docker Engine (Local or VPS)
 
 ```bash
 # 1. Build da imagem
@@ -187,7 +186,7 @@ docker compose run --rm aukai
 
 ## 6. Verification
 
-> Auditoria independente inspecionando código, camadas, testes e cenários BDD. Subtasks mudam para `verified` na aprovação; a spec transiciona para `done` na aprovação (ou `rejected` na falha).
+> Auditoria independente inspecionando código, camadas, testes e cenários BDD. Tasks mudam para `verified` na aprovação; a spec transiciona para `done` na aprovação (ou `rejected` na falha).
 
 - [x] Todos os cenários BDD em `docs/specs/docker-runtime.md` passaram.
 - [x] Nenhum comportamento não intencional ou violação da spec foi introduzido.

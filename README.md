@@ -19,8 +19,7 @@ aukai-runtime/
 │   └── tailscale-setup/SKILL.md   # Guia sob demanda de acesso remoto privado com Tailscale
 ├── tests/
 │   └── verify-container.sh        # Suíte automatizada de contrato e execução em container
-├── docs/                          # Stoat Framework, specs e tasks do runtime
-└── template/                      # Templates do Stoat Framework
+└── docs/                          # Stoat Framework v2.0.0 (guides/, templates/, specs/, plans/)
 ```
 
 ---
@@ -57,7 +56,7 @@ docker compose -f docker-compose.yml -f docker-compose.tailscale.yml run --rm au
 
 ## Governança e Desenvolvimento
 
-Novas features seguem o **Stoat Framework** documentado em [`docs/framework.md`](docs/framework.md) e [`docs/workflow.md`](docs/workflow.md):
+Novas features seguem o **Stoat Framework `v2.0.0`** documentado em [`docs/guides/framework.md`](docs/guides/framework.md) e [`docs/guides/workflow.md`](docs/guides/workflow.md):
 - **Especificações:** [`docs/specs/`](docs/specs/)
-- **Quebras técnicas:** [`docs/tasks/`](docs/tasks/)
+- **Planos de implementação:** [`docs/plans/`](docs/plans/)
 - **Versionamento e commits:** [`docs/versioning.md`](docs/versioning.md)
