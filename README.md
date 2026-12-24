@@ -26,7 +26,7 @@ aukai-runtime/
 
 ## Integração com `aukai-core`
 
-Este repositório consome o núcleo agnóstico **[`aukai-core`](https://github.com/whitesnowland/aukai-core)** durante o build da imagem via argumento configurável (`ARG AUKAI_CORE_REF`), permitindo atualizar regras e skills comportamentais do núcleo sem alterar o runtime.
+Este repositório consome o núcleo agnóstico **[`aukai-core`](https://github.com/whitesnowland/aukai-core)** durante o build da imagem via argumento configurável (`ARG AUKAI_CORE_REF`, fixado por padrão na tag `v0.1.0`), permitindo atualizar regras e skills comportamentais do núcleo sem alterar o runtime.
 
 ---
 
@@ -51,6 +51,18 @@ docker compose -f docker-compose.yml -f docker-compose.tailscale.yml run --rm au
 ```
 
 > **Preservação de dados:** o projeto Compose declara explicitamente `name: aukai`, preservando o volume `aukai_aukai-data` (`soul.md`, `memory.md`, `memory/` e sessão do `agy`) em atualizações e recriações de imagem.
+
+---
+
+## Verificação e Testes
+
+Para executar a suíte automatizada (`tests/verify-container.sh`), mantenha `aukai-core` clonado como diretório irmão (`../aukai-core`) ou informe o caminho via `AUKAI_CORE_DIR`:
+
+```bash
+./tests/verify-container.sh
+# ou:
+AUKAI_CORE_DIR=/caminho/para/aukai-core ./tests/verify-container.sh
+```
 
 ---
 

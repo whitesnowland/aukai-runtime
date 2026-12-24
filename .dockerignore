@@ -1,11 +1,7 @@
 .git
 .gitignore
-clients/
-dist/
+.DS_Store
 docs/
-icons/
-template/
 tests/
-wiki/
 CHANGELOG.md
 README.md
