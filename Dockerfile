@@ -1,7 +1,7 @@
 FROM debian:bookworm-slim
 
 ARG AUKAI_CORE_REPO=https://github.com/whitesnowland/aukai-core.git
-ARG AUKAI_CORE_REF=main
+ARG AUKAI_CORE_REF=v0.1.0
 
 ENV DEBIAN_FRONTEND=noninteractive \
     AUKAI_DATA_DIR=/home/aukai/assistant \

@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        AUKAI_CORE_REF: ${AUKAI_CORE_REF:-main}
+        AUKAI_CORE_REF: ${AUKAI_CORE_REF:-v0.1.0}
     image: aukai:latest
     stdin_open: true
     tty: true

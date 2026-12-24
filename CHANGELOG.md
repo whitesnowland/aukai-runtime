@@ -10,4 +10,4 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e es
 - Extração inicial do módulo `runtime/` a partir do monorepo [`whitesnowland/aukai`](https://github.com/whitesnowland/aukai) (`docker-runtime` `v0.2.0` e `tailscale-runtime-skill`).
 - Container Linux não-root (`Dockerfile`, `.dockerignore`, `docker-compose.yml` com `name: aukai` e volume `aukai-data`), `entrypoint.sh` não-destrutivo e suíte `tests/verify-container.sh`.
 - Overlay opcional de Sidecar Tailscale (`docker-compose.tailscale.yml`) e camada `skills/` com a skill nativa `tailscale-setup/SKILL.md`.
-- Base de governança do Stoat Framework (`docs/` e `template/`).
+- Base de governança do Stoat Framework `v2.0.0` em `docs/` (`docs/guides/`, `docs/templates/` e `docs/examples/`).

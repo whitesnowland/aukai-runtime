@@ -90,4 +90,4 @@ Por pertencer exclusivamente ao ambiente de container, tudo vive em `runtime/`, 
 - **Decisões Registradas:**
   - Adotar **Sidecar oficial (`tailscale/tailscale`)** via overlay `runtime/docker-compose.tailscale.yml` como padrão oficial de acesso remoto privado do Aukai, mantendo o container `aukai` sem privilégios e totalmente portável entre Windows, Linux/VPS e macOS, pronto para futuras interfaces clientes via protocolo ACP.
   - Skills específicas de ambiente vivem em `runtime/skills/` e são injetadas apenas no container, mantendo `core/` limpo e pronto para *multi-repo*.
-- **Referências:** [`docs/specs/docker-runtime.md`](docker-runtime.md) · [`docs/specs/repo-restructure.md`](repo-restructure.md) · [`docs/framework.md`](../framework.md).
+- **Referências:** [`docs/specs/docker-runtime.md`](docker-runtime.md) · [`docs/specs/repo-restructure.md`](repo-restructure.md) · [`docs/guides/framework.md`](../guides/framework.md).

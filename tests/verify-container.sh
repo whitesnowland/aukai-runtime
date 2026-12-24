@@ -112,6 +112,11 @@ test_static_contract() {
 }
 
 test_entrypoint_scenarios() {
+  if [ ! -x "$INIT_SCRIPT" ]; then
+    fail "Scenario 1-4 (local): init-assistant.sh nao encontrado em '$INIT_SCRIPT'. Clone whitesnowland/aukai-core como diretorio irmao (../aukai-core) ou exporte AUKAI_CORE_DIR=/caminho/para/aukai-core."
+    return 0
+  fi
+
   TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/aukai-docker-verify.XXXXXX")
   data_dir="$TMP_DIR/assistant"
 
