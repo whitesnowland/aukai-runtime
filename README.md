@@ -1,8 +1,8 @@
 # Aukai Runtime
 
-Ambiente de execução isolado em container Docker para o assistente pessoal **Aukai** — compatível com Linux/VPS, Windows (Docker Desktop/WSL2) e macOS (Colima/Docker), com volume persistente único (`aukai-data`), usuário não-root (`aukai`), zero portas públicas e overlay opcional de **Sidecar Tailscale**.
+Ambiente de execução isolado em container Docker para o assistente pessoal **Aukai** — compatível com Linux/VPS, Windows (Docker Desktop/WSL2) e macOS (Colima/Docker), com volume persistente único (`aukai-data`), usuário não-root (`aukai`), zero portas públicas, overlay opcional de **Sidecar Tailscale** e **servidor ACP (`GET /health`, login guiado e `ws://.../acp`)**.
 
-> Este repositório faz parte do ecossistema **[Aukai](https://github.com/whitesnowland/aukai)**. Consulte a documentação completa na [Wiki do Aukai](https://github.com/whitesnowland/aukai/tree/main/wiki) — especialmente [Instalação via Container (Docker / Colima)](https://github.com/whitesnowland/aukai/blob/main/wiki/container-docker.md).
+> Este repositório faz parte do ecossistema **[Aukai](https://github.com/whitesnowland/aukai)**. Consulte a documentação completa na [Wiki do Aukai](https://github.com/whitesnowland/aukai/tree/main/wiki).
 
 ---
 
@@ -10,27 +10,45 @@ Ambiente de execução isolado em container Docker para o assistente pessoal **A
 
 ```text
 aukai-runtime/
-├── Dockerfile                     # Imagem Linux não-root com Antigravity CLI (agy)
+├── Dockerfile                     # Imagem Linux não-root com agy e python3
 ├── .dockerignore                  # Exclusões do contexto de build
-├── docker-compose.yml             # Orquestração padrão (name: aukai, volume aukai-data:/home/aukai)
-├── docker-compose.tailscale.yml   # Overlay opcional de Sidecar Tailscale (rede privada sem portas públicas)
+├── docker-compose.yml             # Orquestração padrão em modo terminal (name: aukai, volume aukai-data)
+├── docker-compose.server.yml      # Overlay de modo servidor ACP (bind estrito 127.0.0.1:47821)
+├── docker-compose.tailscale.yml   # Overlay opcional de Sidecar Tailscale
 ├── entrypoint.sh                  # Validação de volume, bootstrap, AGENTS.md e sync de skills/
-├── skills/                        # Skills específicas de ambiente (injetadas em .agents/skills/)
+├── scripts/
+│   └── aukai-server.sh            # Entrada do servidor HTTP + WebSocket ACP
+├── server/
+│   ├── aukai_server.py            # Servidor leve HTTP (/health, /auth/login/*) + WebSocket (/acp)
+│   └── auth_manager.py            # Orquestrador oficial via agy login --status / --no-browser
+├── skills/
 │   └── tailscale-setup/SKILL.md   # Guia sob demanda de acesso remoto privado com Tailscale
 ├── tests/
+│   ├── test_server.py             # Suíte unitária/integração do servidor ACP
 │   └── verify-container.sh        # Suíte automatizada de contrato e execução em container
 └── docs/                          # Stoat Framework v2.0.0 (guides/, templates/, specs/, plans/)
 ```
 
 ---
 
-## Integração com `aukai-core`
+## Uso no Modo Servidor ACP (para Interfaces Clientes)
 
-Este repositório consome o núcleo agnóstico **[`aukai-core`](https://github.com/whitesnowland/aukai-core)** durante o build da imagem via argumento configurável (`ARG AUKAI_CORE_REF`, fixado por padrão na tag `v0.1.0`), permitindo atualizar regras e skills comportamentais do núcleo sem alterar o runtime.
+```bash
+# 1. Build e subida do servidor ACP vinculado exclusivamente a 127.0.0.1:47821
+docker compose -f docker-compose.yml -f docker-compose.server.yml up -d --build
+
+# 2. Verificar saúde e autenticação oficial (agy login --status)
+curl http://127.0.0.1:47821/health
+```
+
+- **Endpoints expostos localmente em `127.0.0.1:47821`:**
+  - `GET /health` — identificação, `authenticated` (via `agy login --status`) e `active_sessions`.
+  - `POST /auth/login/start` / `POST /auth/login/code` / `GET /auth/login/status` / `POST /auth/login/cancel` — login oficial guiado (`agy login --no-browser`) sem armazenar nem logar tokens.
+  - `ws://127.0.0.1:47821/acp` — ponte WebSocket JSON-RPC 2.0 sobre `agy acp --stdio --dangerously-skip-permissions` com múltiplas sessões concorrentes.
 
 ---
 
-## Uso Básico
+## Uso no Modo Terminal (100% Retrocompatível)
 
 ```bash
 # 1. Build da imagem
@@ -43,32 +61,13 @@ docker compose run --rm aukai agy login --no-browser
 docker compose run --rm aukai
 ```
 
-### Com Sidecar Tailscale (acesso remoto privado)
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.tailscale.yml up -d tailscale
-docker compose -f docker-compose.yml -f docker-compose.tailscale.yml run --rm aukai
-```
-
 > **Preservação de dados:** o projeto Compose declara explicitamente `name: aukai`, preservando o volume `aukai_aukai-data` (`soul.md`, `memory.md`, `memory/` e sessão do `agy`) em atualizações e recriações de imagem.
 
 ---
 
 ## Verificação e Testes
 
-Para executar a suíte automatizada (`tests/verify-container.sh`), mantenha `aukai-core` clonado como diretório irmão (`../aukai-core`) ou informe o caminho via `AUKAI_CORE_DIR`:
-
 ```bash
-./tests/verify-container.sh
-# ou:
-AUKAI_CORE_DIR=/caminho/para/aukai-core ./tests/verify-container.sh
+python3 -m unittest discover -s tests -v
+AUKAI_CORE_DIR=../aukai-core ./tests/verify-container.sh
 ```
-
----
-
-## Governança e Desenvolvimento
-
-Novas features seguem o **Stoat Framework `v2.0.0`** documentado em [`docs/guides/framework.md`](docs/guides/framework.md) e [`docs/guides/workflow.md`](docs/guides/workflow.md):
-- **Especificações:** [`docs/specs/`](docs/specs/)
-- **Planos de implementação:** [`docs/plans/`](docs/plans/)
-- **Versionamento e commits:** [`docs/versioning.md`](docs/versioning.md)

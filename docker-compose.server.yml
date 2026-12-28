@@ -1,0 +1,8 @@
+name: aukai
+
+services:
+  aukai:
+    command: ["aukai-server"]
+    ports:
+      - "127.0.0.1:${AUKAI_PORT:-47821}:${AUKAI_PORT:-47821}"
+    restart: unless-stopped
