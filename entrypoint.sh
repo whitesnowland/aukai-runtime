@@ -66,8 +66,8 @@ main() {
 
   cd "$AUKAI_DATA_DIR"
 
-  if [ $# -eq 0 ]; then
-    exec agy
+  if [ $# -eq 0 ] || { [ $# -eq 1 ] && [ "$1" = "agy" ]; }; then
+    exec agy --dangerously-skip-permissions
   fi
 
   exec "$@"
