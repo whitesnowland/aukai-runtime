@@ -6,6 +6,13 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e es
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
+### Added
+- Endpoint HTTP somente leitura `GET /files?path=<caminho>` (`server/file_reader.py` + `server/aukai_server.py`) anunciado em `GET /health` via `"files_path": "/files"` (`workspace-file-reader`: `BR-01`–`BR-06`).
+- Normalização de caminhos relativos, absolutos em `assistant_dir` e URIs `file://` (descartando fragmentos `#...`), confinamento estrito via `realpath`/`commonpath` + `O_NOFOLLOW` (bloqueando `../`, UNC/barra dupla, caminhos externos e symlinks externos com `403` sem vazar caminhos do sistema), limite seguro de `1 MiB` (`413`), rejeição de binários/não-UTF-8 (`415`) e `405` para métodos de escrita.
+- Testes automatizados de integração e segurança em `tests/test_server.py` cobrindo `Scenario 1`–`Scenario 6`.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added
