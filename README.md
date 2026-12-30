@@ -19,8 +19,9 @@ aukai-runtime/
 ├── scripts/
 │   └── aukai-server.sh            # Entrada do servidor HTTP + WebSocket ACP
 ├── server/
-│   ├── aukai_server.py            # Servidor leve HTTP (/health, /auth/login/*) + WebSocket (/acp)
-│   └── auth_manager.py            # Orquestrador oficial via agy login --status / --no-browser
+│   ├── aukai_server.py            # Servidor leve HTTP (/health, /files, /auth/login/*) + WebSocket (/acp)
+│   ├── auth_manager.py            # Orquestrador oficial via agy login --status / --no-browser
+│   └── file_reader.py             # Leitor somente leitura confinado ao workspace (GET /files)
 ├── skills/
 │   └── tailscale-setup/SKILL.md   # Guia sob demanda de acesso remoto privado com Tailscale
 ├── tests/
@@ -42,7 +43,8 @@ curl http://127.0.0.1:47821/health
 ```
 
 - **Endpoints expostos localmente em `127.0.0.1:47821`:**
-  - `GET /health` — identificação, `authenticated` (via `agy login --status`) e `active_sessions`.
+  - `GET /health` — identificação, `files_path: "/files"`, `authenticated` (via `agy login --status`) e `active_sessions`.
+  - `GET /files?path=<caminho>` — leitura segura somente leitura de arquivos UTF-8 confinados a `/home/aukai/assistant` (limite `1 MiB`, bloqueio `403` para travessias/symlinks externos e rejeição `415` para binários).
   - `POST /auth/login/start` / `POST /auth/login/code` / `GET /auth/login/status` / `POST /auth/login/cancel` — login oficial guiado (`agy login --no-browser`) sem armazenar nem logar tokens.
   - `ws://127.0.0.1:47821/acp` — ponte WebSocket JSON-RPC 2.0 sobre `agy acp --stdio --dangerously-skip-permissions` com múltiplas sessões concorrentes.
 
