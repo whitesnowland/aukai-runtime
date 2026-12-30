@@ -15,14 +15,17 @@ import signal
 import struct
 import sys
 from typing import Any, Dict, Optional, Set, Tuple
+from urllib.parse import parse_qs, urlsplit
 
 try:
     from server.auth_manager import AuthManager
+    from server.file_reader import read_workspace_file
 except ImportError:  # pragma: no cover - direct script execution inside container
     from auth_manager import AuthManager
+    from file_reader import read_workspace_file
 
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
-RUNTIME_VERSION = "0.3.0"
+RUNTIME_VERSION = "0.4.0"
 MAX_HTTP_HEADER_BYTES = 16384
 MAX_HTTP_BODY_BYTES = 65536
 MAX_WS_FRAME_BYTES = 4 * 1024 * 1024
@@ -202,7 +205,7 @@ class AukaiRuntimeServer:
 
     async def _read_http_request(
         self, reader: asyncio.StreamReader
-    ) -> Optional[Tuple[str, str, Dict[str, str], bytes]]:
+    ) -> Optional[Tuple[str, str, str, Dict[str, str], bytes]]:
         try:
             raw_head = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), timeout=10.0)
         except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.TimeoutError, OSError):
@@ -215,8 +218,10 @@ class AukaiRuntimeServer:
         if not lines or len(lines[0].split(" ")) < 2:
             return None
 
-        method, path = lines[0].split(" ")[:2]
-        path = path.split("?", 1)[0]
+        method, raw_target = lines[0].split(" ")[:2]
+        split_target = urlsplit(raw_target)
+        path = split_target.path
+        query = split_target.query
         headers: Dict[str, str] = {}
         for line in lines[1:]:
             if ":" in line:
@@ -233,7 +238,7 @@ class AukaiRuntimeServer:
             except (asyncio.IncompleteReadError, asyncio.TimeoutError, OSError):
                 return None
 
-        return method.upper(), path, headers, body
+        return method.upper(), path, query, headers, body
 
     async def _handle_client(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
@@ -243,7 +248,7 @@ class AukaiRuntimeServer:
             req = await self._read_http_request(reader)
             if req is None:
                 return
-            method, path, headers, body = req
+            method, path, query, headers, body = req
 
             if method == "GET" and path == "/health":
                 authenticated = await self.auth_manager.check_authenticated()
@@ -253,10 +258,28 @@ class AukaiRuntimeServer:
                     "version": RUNTIME_VERSION,
                     "protocol": "acp",
                     "acp_path": "/acp",
+                    "files_path": "/files",
                     "authenticated": authenticated,
                     "active_sessions": len(self.active_sessions),
                 }
                 await self._send_http_json(writer, 200, "OK", payload)
+                return
+
+            if path == "/files":
+                if method != "GET":
+                    await self._send_http_json(
+                        writer,
+                        405,
+                        "Method Not Allowed",
+                        {"error": "method_not_allowed", "message": "Only GET is allowed on /files."},
+                    )
+                    return
+                params = parse_qs(query, keep_blank_values=True)
+                raw_file_path = params["path"][0] if "path" in params and params["path"] else None
+                status_code, status_text, file_payload = await asyncio.to_thread(
+                    read_workspace_file, self.assistant_dir, raw_file_path
+                )
+                await self._send_http_json(writer, status_code, status_text, file_payload)
                 return
 
             if method == "GET" and path == "/auth/login/status":
