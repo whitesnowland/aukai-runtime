@@ -11,6 +11,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from urllib.parse import quote
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if REPO_ROOT not in sys.path:
@@ -200,6 +201,7 @@ class AcpRuntimeServerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(health["service"], "aukai-runtime")
         self.assertEqual(health["protocol"], "acp")
         self.assertEqual(health["acp_path"], "/acp")
+        self.assertEqual(health["files_path"], "/files")
         self.assertFalse(health["authenticated"])
         self.assertEqual(health["active_sessions"], 0)
 
@@ -269,6 +271,137 @@ class AcpRuntimeServerTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.sleep(0.2)
         _, health_zero = await http_request(self.port, "GET", "/health")
         self.assertEqual(health_zero["active_sessions"], 0)
+
+    async def test_workspace_file_reader_success_and_normalization(self) -> None:
+        memory_dir = os.path.join(self.assistant_dir, "memory")
+        os.makedirs(memory_dir, exist_ok=True)
+        soul_path = os.path.join(self.assistant_dir, "soul.md")
+        notes_path = os.path.join(memory_dir, "notas técnicas.md")
+        with open(soul_path, "w", encoding="utf-8") as fh:
+            fh.write("# Identidade\nOlá Aukai.\n")
+        with open(notes_path, "w", encoding="utf-8") as fh:
+            fh.write("Linha 1\nLinha 2 — acentuação UTF-8\n")
+
+        # Relative path
+        code, data = await http_request(self.port, "GET", f"/files?path={quote('soul.md')}")
+        self.assertEqual(code, 200)
+        self.assertEqual(data["path"], "soul.md")
+        self.assertEqual(data["name"], "soul.md")
+        self.assertEqual(data["extension"], ".md")
+        self.assertEqual(data["encoding"], "utf-8")
+        self.assertEqual(data["content"], "# Identidade\nOlá Aukai.\n")
+        self.assertEqual(data["size_bytes"], len("# Identidade\nOlá Aukai.\n".encode("utf-8")))
+
+        # Relative path with #heading fragment stripped per BR-02
+        code, data_frag = await http_request(self.port, "GET", f"/files?path={quote('soul.md#identidade', safe='')}")
+        self.assertEqual(code, 200)
+        self.assertEqual(data_frag["path"], "soul.md")
+
+        # file:// URI with UTF-8 spaces and #L1-L2 fragment
+        abs_uri_path = notes_path.replace("\\", "/")
+        if not abs_uri_path.startswith("/"):
+            abs_uri_path = "/" + abs_uri_path
+        file_uri = f"file://{quote(abs_uri_path)}#L1-L2"
+        code, data2 = await http_request(self.port, "GET", f"/files?path={quote(file_uri, safe='')}")
+        self.assertEqual(code, 200)
+        self.assertEqual(data2["path"], "memory/notas técnicas.md")
+        self.assertEqual(data2["name"], "notas técnicas.md")
+        self.assertEqual(data2["extension"], ".md")
+        self.assertIn("acentuação UTF-8", data2["content"])
+
+    async def test_workspace_file_reader_security_and_error_cases(self) -> None:
+        memory_dir = os.path.join(self.assistant_dir, "memory")
+        os.makedirs(memory_dir, exist_ok=True)
+        soul_path = os.path.join(self.assistant_dir, "soul.md")
+        with open(soul_path, "w", encoding="utf-8") as fh:
+            fh.write("ok\n")
+
+        outside_secret = os.path.join(self.tmp_dir.name, "outside_secret.txt")
+        with open(outside_secret, "w", encoding="utf-8") as fh:
+            fh.write("TOP-SECRET-OUTSIDE\n")
+
+        # Scenario 3: traversal, UNC/double-slash, POSIX backslash & outside absolute paths blocked with 403
+        for bad_path in (
+            "../outside_secret.txt",
+            outside_secret,
+            "/etc/passwd",
+            "/home/aukai/.gemini/config",
+            "\\etc\\passwd",
+            "\\..\\outside_secret.txt",
+            "//evil/share/file.txt",
+            "\\\\evil\\share\\file.txt",
+            "file:////evil/share/file.txt",
+            "file://localhost//evil/share/file.txt",
+        ):
+            code, err = await http_request(self.port, "GET", f"/files?path={quote(bad_path, safe='')}")
+            self.assertEqual(code, 403, f"Expected 403 for {bad_path}, got {code}: {err}")
+            self.assertEqual(err["error"], "forbidden")
+            self.assertNotIn("TOP-SECRET-OUTSIDE", json.dumps(err))
+            self.assertNotIn(self.tmp_dir.name, json.dumps(err))
+
+        # Control characters (e.g. trailing newline %0a) rejected with 400
+        code, err = await http_request(self.port, "GET", "/files?path=soul.md%0a")
+        self.assertEqual(code, 400)
+        self.assertEqual(err["error"], "invalid_path")
+
+        # Symlink escaping workspace (if OS permits symlink creation)
+        symlink_path = os.path.join(self.assistant_dir, "escape.txt")
+        try:
+            os.symlink(outside_secret, symlink_path)
+            symlink_created = True
+        except (OSError, NotImplementedError):
+            symlink_created = False
+        if symlink_created:
+            code, err = await http_request(self.port, "GET", "/files?path=escape.txt")
+            self.assertEqual(code, 403)
+            self.assertEqual(err["error"], "forbidden")
+
+        # Scenario 4: missing file, directory, and missing/empty path
+        code, err = await http_request(self.port, "GET", "/files?path=does-not-exist.md")
+        self.assertEqual(code, 404)
+        self.assertEqual(err["error"], "not_found")
+
+        code, err = await http_request(self.port, "GET", "/files?path=memory")
+        self.assertEqual(code, 404)
+        self.assertEqual(err["error"], "not_found")
+
+        code, err = await http_request(self.port, "GET", "/files")
+        self.assertEqual(code, 400)
+        self.assertEqual(err["error"], "invalid_path")
+
+        code, err = await http_request(self.port, "GET", "/files?path=")
+        self.assertEqual(code, 400)
+        self.assertEqual(err["error"], "invalid_path")
+
+        # Scenario 5: oversized (> 1 MiB) -> 413, binary / invalid UTF-8 -> 415
+        big_path = os.path.join(self.assistant_dir, "big.txt")
+        with open(big_path, "wb") as fh:
+            fh.write(b"a" * (1024 * 1024 + 16))
+        code, err = await http_request(self.port, "GET", "/files?path=big.txt")
+        self.assertEqual(code, 413)
+        self.assertEqual(err["error"], "file_too_large")
+
+        bin_path = os.path.join(self.assistant_dir, "image.bin")
+        with open(bin_path, "wb") as fh:
+            fh.write(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
+        code, err = await http_request(self.port, "GET", "/files?path=image.bin")
+        self.assertEqual(code, 415)
+        self.assertEqual(err["error"], "binary_not_supported")
+
+        bad_utf8_path = os.path.join(self.assistant_dir, "latin.txt")
+        with open(bad_utf8_path, "wb") as fh:
+            fh.write(b"\xff\xfeinvalid")
+        code, err = await http_request(self.port, "GET", "/files?path=latin.txt")
+        self.assertEqual(code, 415)
+        self.assertEqual(err["error"], "binary_not_supported")
+
+        # Scenario 6: read-only enforcement (POST / DELETE -> 405)
+        for method in ("POST", "DELETE"):
+            code, err = await http_request(self.port, method, "/files?path=soul.md", {"content": "hack"})
+            self.assertEqual(code, 405)
+            self.assertEqual(err["error"], "method_not_allowed")
+        with open(soul_path, "r", encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), "ok\n")
 
 
 if __name__ == "__main__":
